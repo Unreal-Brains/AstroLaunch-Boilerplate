@@ -36,18 +36,14 @@ export const subscriptionActions = {
             }
         },
     }),
-    createCustomerPortalSession: defineAction({
+    cancelSubscription: defineAction({
         handler: async (_, context) => {
             const user = context.locals.user;
             if (!user) {
-                throw new ActionError({
-                    code: "UNAUTHORIZED",
-                    message: "You must be logged in to manage your subscription.",
-                });
+                throw new ActionError({ code: "UNAUTHORIZED", message: "You must be logged in." });
             }
 
             try {
-                // Fetch the user's subscription from the database to get the customerId
                 const { db } = await import("../lib/db");
                 const { subscriptions } = await import("../lib/db/schema");
                 const { eq } = await import("drizzle-orm");
@@ -56,24 +52,27 @@ export const subscriptionActions = {
                     where: eq(subscriptions.userId, user.id),
                 });
 
-                if (!sub || !sub.customerId) {
-                    throw new ActionError({
-                        code: "NOT_FOUND",
-                        message: "No active subscription or customer ID found.",
-                    });
+                if (!sub || sub.status !== "active") {
+                    throw new ActionError({ code: "NOT_FOUND", message: "No active subscription found." });
                 }
 
-                // Create a customer session using the Polar SDK
-                const session = await polar.customerSessions.create({
-                    customerId: sub.customerId,
+                // Cancel at period end via Polar API
+                await polar.subscriptions.update({
+                    id: sub.id,
+                    subscriptionUpdate: { cancelAtPeriodEnd: true },
                 });
 
-                return { url: session.customerPortalUrl };
+                // Update local DB status optimistically
+                await db.update(subscriptions)
+                    .set({ status: "cancel_at_period_end", updatedAt: new Date() })
+                    .where(eq(subscriptions.userId, user.id));
+
+                return { success: true };
             } catch (error: any) {
-                console.error("Polar Customer Portal Error:", error);
+                console.error("Polar Cancel Error:", error);
                 throw new ActionError({
                     code: "INTERNAL_SERVER_ERROR",
-                    message: error.message || "Failed to access customer portal.",
+                    message: error.message || "Failed to cancel subscription.",
                 });
             }
         },
