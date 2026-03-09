@@ -8,19 +8,14 @@ import Card from "../components/ui/Card.astro";
 
 export const prerender = false;
 
-// Check authentication
 const user = Astro.locals.user;
-if (!user) {
-    return Astro.redirect("/");
-}
+if (!user) return Astro.redirect("/");
 
-// Fetch user's projects
 const allProjects = await db.query.projects.findMany({
     where: eq(projects.userId, user.id),
     orderBy: [desc(projects.createdAt)],
 });
 
-// Fetch user's subscription
 const userSubscription = await db.query.subscriptions.findFirst({
     where: eq(subscriptions.userId, user.id),
 });
@@ -32,7 +27,7 @@ const hasPlan = isActive || isCancelling;
 const title = "Dashboard";
 const description = "Manage your projects and subscription";
 
-// Serialize subscription for client-side JS
+// Pass subscription to client safely via data attribute
 const subData = userSubscription ? {
     id: userSubscription.id,
     status: userSubscription.status,
@@ -46,41 +41,36 @@ const subData = userSubscription ? {
     <div class="max-w-7xl mx-auto px-4 py-8">
         <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
             <div>
-                <h1 class="text-3xl font-bold dark:text-white">
-                    Welcome back, {user.name}
-                </h1>
-                <p class="text-zinc-500 dark:text-zinc-400">
-                    Here are your active projects.
-                </p>
+                <h1 class="text-3xl font-bold dark:text-white">Welcome back, {user.name}</h1>
+                <p class="text-zinc-500 dark:text-zinc-400">Here are your active projects.</p>
             </div>
 
             <div class="flex items-center gap-4 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4">
                 <div class="flex flex-col">
                     <span class="text-xs uppercase tracking-wider font-bold text-zinc-400">Current Plan</span>
-                    <span class="text-lg font-bold dark:text-white">
-                        {hasPlan ? "Pro Plan" : "Free Plan"}
-                    </span>
+                    <span class="text-lg font-bold dark:text-white">{hasPlan ? "Pro Plan" : "Free Plan"}</span>
                     {isCancelling && (
-                        <span class="text-xs text-amber-500 mt-1 font-medium">Cancels at period end</span>
+                        <span class="text-xs text-amber-500 mt-1 font-medium">
+                            Pro access until {userSubscription?.currentPeriodEnd
+                                ? new Date(userSubscription.currentPeriodEnd).toLocaleDateString()
+                                : "period end"}
+                        </span>
                     )}
-                    {userSubscription?.currentPeriodEnd && (
+                    {isActive && userSubscription?.currentPeriodEnd && (
                         <span class="text-xs text-zinc-500 mt-0.5">
-                            {isActive ? "Renews" : "Ends"} {new Date(userSubscription.currentPeriodEnd).toLocaleDateString()}
+                            Renews {new Date(userSubscription.currentPeriodEnd).toLocaleDateString()}
                         </span>
                     )}
                 </div>
                 {hasPlan ? (
                     <button
                         id="manage-sub-btn"
-                        class="ml-auto px-4 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all"
+                        class="ml-auto px-4 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all whitespace-nowrap"
                     >
-                        Manage Subscription
+                        {isCancelling ? "View Subscription" : "Manage Subscription"}
                     </button>
                 ) : (
-                    <a
-                        href="/pricing"
-                        class="ml-auto px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-all"
-                    >
+                    <a href="/pricing" class="ml-auto px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-all">
                         Upgrade
                     </a>
                 )}
@@ -88,21 +78,17 @@ const subData = userSubscription ? {
         </header>
 
         <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-            <!-- Create Project Form Card -->
             <Card title="New Project" className="border-dashed border-2 bg-transparent hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors">
                 <form method="POST" action={actions.createProject} class="space-y-4">
                     <div>
                         <label for="name" class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Project Name</label>
-                        <input
-                            type="text" id="name" name="name" required
+                        <input type="text" id="name" name="name" required
                             class="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:ring-2 focus:ring-primary outline-none transition-all dark:text-white"
-                            placeholder="My SaaS App"
-                        />
+                            placeholder="My SaaS App" />
                     </div>
                     <div>
                         <label for="desc" class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Description</label>
-                        <textarea
-                            id="desc" name="description" rows="2"
+                        <textarea id="desc" name="description" rows="2"
                             class="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:ring-2 focus:ring-primary outline-none transition-all dark:text-white"
                             placeholder="A brief description..."></textarea>
                     </div>
@@ -121,7 +107,7 @@ const subData = userSubscription ? {
                         <span class="text-xs text-zinc-500">
                             {project.createdAt ? new Date(project.createdAt).toLocaleDateString() : "Just now"}
                         </span>
-                        <form method="POST" action={actions.deleteProject} onsubmit="return confirm('Are you sure?');">
+                        <form method="POST" action={actions.deleteProject} onsubmit="return confirm('Are you sure you want to delete this project?');">
                             <input type="hidden" name="id" value={project.id} />
                             <button type="submit" class="text-sm font-medium text-red-500 hover:text-red-700 transition-colors">Delete</button>
                         </form>
@@ -132,132 +118,168 @@ const subData = userSubscription ? {
     </div>
 </Layout>
 
-<!-- Subscription Management Modal -->
+<!-- Subscription Management Modal — only rendered if user has a plan -->
 {hasPlan && (
-    <div id="sub-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
-        <!-- Backdrop -->
-        <div id="sub-modal-backdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+    <>
+        <div id="sub-modal-data" data-sub={JSON.stringify(subData)} data-is-cancelling={isCancelling.toString()} class="hidden"></div>
 
-        <!-- Modal Panel -->
-        <div class="relative z-10 w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-            <!-- Header -->
-            <div class="flex items-center justify-between px-6 py-5 border-b border-zinc-100 dark:border-zinc-800">
-                <div>
-                    <h2 class="text-lg font-bold dark:text-white">Subscription Details</h2>
-                    <p class="text-xs text-zinc-400 mt-0.5">Your current Pro plan</p>
-                </div>
-                <button id="sub-modal-close" class="p-2 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
+        <div id="sub-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="sub-modal-title">
+            <!-- Backdrop -->
+            <div id="sub-modal-backdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
 
-            <!-- Body: Subscription Info -->
-            <div class="px-6 py-5 space-y-4">
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">Status</p>
-                        <span id="modal-status-badge" class="inline-block text-sm font-bold"></span>
+            <!-- Panel -->
+            <div class="relative z-10 w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                <!-- Header -->
+                <div class="flex items-center justify-between px-6 py-5 border-b border-zinc-100 dark:border-zinc-800">
+                    <div>
+                        <h2 id="sub-modal-title" class="text-lg font-bold dark:text-white">Subscription Details</h2>
+                        <p class="text-xs text-zinc-400 mt-0.5">Your Pro membership</p>
                     </div>
-                    <div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">Plan</p>
-                        <p class="text-sm font-bold dark:text-white">Pro</p>
-                    </div>
-                    <div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">Started</p>
-                        <p id="modal-created" class="text-sm font-medium dark:text-white">—</p>
-                    </div>
-                    <div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1" id="modal-period-label">Renews On</p>
-                        <p id="modal-period-end" class="text-sm font-medium dark:text-white">—</p>
-                    </div>
-                </div>
-
-                <!-- Cancel warning (only shown if active) -->
-                {isActive && (
-                    <div class="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl p-4">
-                        <p class="text-sm text-red-700 dark:text-red-400">
-                            Cancelling will keep your Pro access until the end of the current billing period. After that, you'll be downgraded to Free.
-                        </p>
-                    </div>
-                )}
-
-                {isCancelling && (
-                    <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-4">
-                        <p class="text-sm text-amber-700 dark:text-amber-400">
-                            Your plan is already set to cancel at the end of the current period. You'll retain Pro access until then.
-                        </p>
-                    </div>
-                )}
-            </div>
-
-            <!-- Footer -->
-            <div class="px-6 py-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-between items-center gap-3">
-                <button id="sub-modal-close-2" class="px-4 py-2 text-sm font-semibold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-all">
-                    Close
-                </button>
-                {isActive && (
-                    <button id="cancel-sub-btn" class="px-4 py-2 text-sm font-semibold rounded-xl bg-red-600 text-white hover:bg-red-700 active:scale-95 transition-all">
-                        Cancel Subscription
+                    <button id="sub-modal-close" aria-label="Close modal" class="p-2 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
                     </button>
-                )}
+                </div>
+
+                <!-- Info Grid -->
+                <div class="px-6 py-5 space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Status</p>
+                            <span id="modal-status-badge"></span>
+                        </div>
+                        <div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Plan</p>
+                            <p class="text-sm font-bold dark:text-white">Pro</p>
+                        </div>
+                        <div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Started</p>
+                            <p id="modal-created" class="text-sm font-medium dark:text-white">—</p>
+                        </div>
+                        <div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-4">
+                            <p id="modal-period-label" class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Renews On</p>
+                            <p id="modal-period-end" class="text-sm font-medium dark:text-white">—</p>
+                        </div>
+                    </div>
+
+                    <!-- Contextual notice -->
+                    <div id="modal-active-notice" class="hidden bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl p-4">
+                        <p class="text-sm text-red-700 dark:text-red-400">
+                            Cancelling will keep your Pro access until the end of the current billing period. After that, you'll be moved to the Free plan.
+                        </p>
+                    </div>
+
+                    <div id="modal-cancelling-notice" class="hidden bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-4">
+                        <p class="text-sm text-amber-700 dark:text-amber-400 font-medium">
+                            Your subscription is set to cancel at the end of the current period. You'll keep Pro access until then.
+                        </p>
+                        <p class="text-xs text-amber-600 dark:text-amber-500 mt-1">Changed your mind? You can resume your subscription below.</p>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="px-6 py-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-between items-center gap-3">
+                    <button id="sub-modal-close-2" class="px-4 py-2 text-sm font-semibold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-all">
+                        Close
+                    </button>
+                    <div class="flex gap-2">
+                        <!-- Only shown when active -->
+                        <button id="cancel-sub-btn" class="hidden px-4 py-2 text-sm font-semibold rounded-xl bg-red-600 text-white hover:bg-red-700 active:scale-95 transition-all">
+                            Cancel Subscription
+                        </button>
+                        <!-- Only shown when cancel_at_period_end -->
+                        <button id="resume-sub-btn" class="hidden px-4 py-2 text-sm font-semibold rounded-xl bg-green-600 text-white hover:bg-green-700 active:scale-95 transition-all">
+                            Resume Subscription
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-    <div id="sub-modal-data" data-sub-data={JSON.stringify(subData)}></div>
+    </>
 )}
 
 <script>
     import { actions } from "astro:actions";
 
     const dataEl = document.getElementById("sub-modal-data");
-    const subData = dataEl ? JSON.parse(dataEl.dataset.subData || "null") : null;
+    if (!dataEl) {
+        // No subscription — nothing to do
+        // (script still runs but all getElementById calls return null, handled gracefully)
+    }
 
-    // --- Modal Logic ---
+    const subDataRaw = dataEl?.dataset.sub ?? "null";
+    const isCancelling = dataEl?.dataset.isCancelling === "true";
+    const subData: {
+        id: string;
+        status: string;
+        planId: string | null;
+        currentPeriodEnd: string | null;
+        createdAt: string | null;
+    } | null = JSON.parse(subDataRaw);
+
     const manageBtn = document.getElementById("manage-sub-btn");
     const modal = document.getElementById("sub-modal");
     const backdrop = document.getElementById("sub-modal-backdrop");
     const closeBtn = document.getElementById("sub-modal-close");
     const closeBtn2 = document.getElementById("sub-modal-close-2");
-    const cancelBtn = document.getElementById("cancel-sub-btn");
+    const cancelBtn = document.getElementById("cancel-sub-btn") as HTMLButtonElement | null;
+    const resumeBtn = document.getElementById("resume-sub-btn") as HTMLButtonElement | null;
+
+    const statusBadge = document.getElementById("modal-status-badge");
+    const createdEl = document.getElementById("modal-created");
+    const periodEndEl = document.getElementById("modal-period-end");
+    const periodLabel = document.getElementById("modal-period-label");
+    const activeNotice = document.getElementById("modal-active-notice");
+    const cancellingNotice = document.getElementById("modal-cancelling-notice");
 
     function openModal() {
         if (!modal || !subData) return;
-        modal.classList.remove("hidden");
-        document.body.style.overflow = "hidden";
 
-        // Populate dynamic fields
-        const statusBadge = document.getElementById("modal-status-badge");
-        const createdEl = document.getElementById("modal-created");
-        const periodEndEl = document.getElementById("modal-period-end");
-        const periodLabel = document.getElementById("modal-period-label");
-
+        // Populate status badge
         if (statusBadge) {
-            const isActive = subData.status === "active";
-            const isCancelling = subData.status === "cancel_at_period_end";
-            statusBadge.textContent = isActive ? "Active" : isCancelling ? "Cancelling" : subData.status;
-            statusBadge.className = `inline-block text-sm font-bold px-2 py-0.5 rounded-md ${
-                isActive ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" :
-                isCancelling ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" :
-                "bg-zinc-200 text-zinc-700"
-            }`;
+            if (isCancelling) {
+                statusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5 text-sm font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Cancelling
+                </span>`;
+            } else {
+                statusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5 text-sm font-bold px-2.5 py-1 rounded-lg bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Active
+                </span>`;
+            }
         }
 
         if (createdEl && subData.createdAt) {
-            createdEl.textContent = new Date(subData.createdAt).toLocaleDateString();
+            createdEl.textContent = new Date(subData.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
         }
 
         if (periodEndEl && subData.currentPeriodEnd) {
-            periodEndEl.textContent = new Date(subData.currentPeriodEnd).toLocaleDateString();
+            periodEndEl.textContent = new Date(subData.currentPeriodEnd).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
         }
 
-        if (periodLabel && subData.status === "cancel_at_period_end") {
-            periodLabel.textContent = "Ends On";
+        if (periodLabel) {
+            periodLabel.textContent = isCancelling ? "Access Until" : "Renews On";
         }
+
+        // Show correct notice and button
+        if (isCancelling) {
+            cancellingNotice?.classList.remove("hidden");
+            activeNotice?.classList.add("hidden");
+            cancelBtn?.classList.add("hidden");
+            resumeBtn?.classList.remove("hidden");
+        } else {
+            activeNotice?.classList.remove("hidden");
+            cancellingNotice?.classList.add("hidden");
+            resumeBtn?.classList.add("hidden");
+            cancelBtn?.classList.remove("hidden");
+        }
+
+        modal.classList.remove("hidden");
+        document.body.style.overflow = "hidden";
     }
 
     function closeModal() {
-        if (!modal) return;
-        modal.classList.add("hidden");
+        modal?.classList.add("hidden");
         document.body.style.overflow = "";
     }
 
@@ -265,14 +287,11 @@ const subData = userSubscription ? {
     backdrop?.addEventListener("click", closeModal);
     closeBtn?.addEventListener("click", closeModal);
     closeBtn2?.addEventListener("click", closeModal);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
-    document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeModal();
-    });
-
-    // --- Cancel Subscription ---
+    // --- Cancel ---
     cancelBtn?.addEventListener("click", async () => {
-        if (!confirm("Are you sure you want to cancel? You'll keep Pro access until the period ends.")) return;
+        if (!confirm("Cancel your subscription? You'll keep Pro access until the current billing period ends.")) return;
 
         cancelBtn.textContent = "Cancelling...";
         cancelBtn.disabled = true;
@@ -286,7 +305,25 @@ const subData = userSubscription ? {
             return;
         }
 
-        // Success — reload to reflect new status
+        window.location.reload();
+    });
+
+    // --- Resume ---
+    resumeBtn?.addEventListener("click", async () => {
+        if (!confirm("Resume your subscription? Your plan will continue as normal at the next billing cycle.")) return;
+
+        resumeBtn.textContent = "Resuming...";
+        resumeBtn.disabled = true;
+
+        const { error } = await actions.resumeSubscription();
+
+        if (error) {
+            alert("Error: " + error.message);
+            resumeBtn.textContent = "Resume Subscription";
+            resumeBtn.disabled = false;
+            return;
+        }
+
         window.location.reload();
     });
 </script>
