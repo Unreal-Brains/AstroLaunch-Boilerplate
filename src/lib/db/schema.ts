@@ -62,6 +62,7 @@ export const projects = pgTable('project', {
 export const subscriptions = pgTable('subscription', {
     id: text('id').primaryKey(), // Subscription ID from provider
     userId: text('user_id').notNull().references(() => user.id),
+    customerId: text('customer_id'), // Polar customer ID
     status: text('status').notNull(), // 'active', 'canceled', etc.
     planId: text('plan_id'),
     currentPeriodEnd: timestamp('current_period_end'),

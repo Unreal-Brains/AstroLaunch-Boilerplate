@@ -25,7 +25,7 @@ const plans = [
             "Custom domains",
         ],
         buttonText: "Upgrade to Pro",
-        productId: import.meta.env.POLAR_PRO_PRODUCT_ID,
+        productId: import.meta.env.PUBLIC_POLAR_PRO_PRODUCT_ID || process.env.PUBLIC_POLAR_PRO_PRODUCT_ID ,
         highlight: true,
     },
     {

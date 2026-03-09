@@ -58,16 +58,28 @@ const description = "Manage your projects and subscription";
                                 : "Free Plan"
                         }
                     </span>
+                    {
+                        userSubscription?.currentPeriodEnd && (
+                            <span class="text-xs text-zinc-500 mt-1">
+                                {userSubscription.status === "active"
+                                    ? "Renews"
+                                    : "Ends"}{" "}
+                                on{" "}
+                                {new Date(
+                                    userSubscription.currentPeriodEnd,
+                                ).toLocaleDateString()}
+                            </span>
+                        )
+                    }
                 </div>
                 {
                     userSubscription?.status === "active" ? (
-                        <a
-                            href="https://polar.sh/dashboard/subscriptions"
-                            target="_blank"
+                        <button
+                            id="manage-sub-btn"
                             class="ml-auto px-4 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-all"
                         >
                             Manage Subscription
-                        </a>
+                        </button>
                     ) : (
                         <a
                             href="/pricing"
@@ -169,3 +181,30 @@ const description = "Manage your projects and subscription";
         </div>
     </div>
 </Layout>
+<script>
+    import { actions } from "astro:actions";
+
+    const manageBtn = document.getElementById("manage-sub-btn");
+    if (manageBtn) {
+        manageBtn.addEventListener("click", async () => {
+            try {
+                manageBtn.innerHTML = "Opening...";
+                const { data, error } =
+                    await actions.createCustomerPortalSession();
+
+                if (error) {
+                    alert(error.message);
+                    manageBtn.innerHTML = "Manage Subscription";
+                    return;
+                }
+
+                if (data?.url) {
+                    window.location.href = data.url;
+                }
+            } catch (err) {
+                console.error("Portal error:", err);
+                manageBtn.innerHTML = "Manage Subscription";
+            }
+        });
+    }
+</script>

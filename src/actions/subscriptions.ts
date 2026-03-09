@@ -36,4 +36,46 @@ export const subscriptionActions = {
             }
         },
     }),
+    createCustomerPortalSession: defineAction({
+        handler: async (_, context) => {
+            const user = context.locals.user;
+            if (!user) {
+                throw new ActionError({
+                    code: "UNAUTHORIZED",
+                    message: "You must be logged in to manage your subscription.",
+                });
+            }
+
+            try {
+                // Fetch the user's subscription from the database to get the customerId
+                const { db } = await import("../lib/db");
+                const { subscriptions } = await import("../lib/db/schema");
+                const { eq } = await import("drizzle-orm");
+
+                const sub = await db.query.subscriptions.findFirst({
+                    where: eq(subscriptions.userId, user.id),
+                });
+
+                if (!sub || !sub.customerId) {
+                    throw new ActionError({
+                        code: "NOT_FOUND",
+                        message: "No active subscription or customer ID found.",
+                    });
+                }
+
+                // Create a customer session using the Polar SDK
+                const session = await polar.customerSessions.create({
+                    customerId: sub.customerId,
+                });
+
+                return { url: session.customerPortalUrl };
+            } catch (error: any) {
+                console.error("Polar Customer Portal Error:", error);
+                throw new ActionError({
+                    code: "INTERNAL_SERVER_ERROR",
+                    message: error.message || "Failed to access customer portal.",
+                });
+            }
+        },
+    }),
 };

@@ -8,7 +8,7 @@ export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
     const body = await request.text();
-    const webhookSecret = process.env.POLAR_WEBHOOK_SECRET || "";
+    const webhookSecret = import.meta.env.POLAR_WEBHOOK_SECRET || process.env.POLAR_WEBHOOK_SECRET || "";
 
     try {
         const headers: Record<string, string> = {};
@@ -29,6 +29,7 @@ export const POST: APIRoute = async ({ request }) => {
                 await db.insert(subscriptions).values({
                     id: subscription.id,
                     userId: userId,
+                    customerId: subscription.customerId || subscription.customer_id,
                     status: subscription.status,
                     planId: subscription.productId,
                     currentPeriodEnd: subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null,
@@ -37,6 +38,7 @@ export const POST: APIRoute = async ({ request }) => {
                     set: {
                         status: subscription.status,
                         currentPeriodEnd: subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null,
+                        customerId: subscription.customerId || subscription.customer_id,
                         updatedAt: new Date(),
                     }
                 });
