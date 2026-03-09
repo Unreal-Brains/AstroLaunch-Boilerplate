@@ -1,0 +1,160 @@
+---
+const user = Astro.locals.user;
+---
+
+<nav class="fixed top-0 w-full z-50 glass border-b">
+  <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-8">
+      <a
+        href="/"
+        class="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent"
+      >
+        Astro Dashboard
+      </a>
+
+      <div class="hidden md:flex items-center gap-6">
+        <a
+          href="/pricing"
+          class="text-sm font-medium hover:text-primary transition-colors text-zinc-600 dark:text-zinc-400 dark:hover:text-white"
+        >
+          Pricing
+        </a>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <!-- Theme Toggle -->
+      <button
+        id="theme-toggle"
+        class="p-2 rounded-lg opacity-60 hover:bg-muted hover:opacity-100 transition-all cursor-pointer"
+        aria-label="Toggle Theme"
+      >
+        <!-- Sun Icon -->
+        <svg
+          class="w-5 h-5 dark:hidden"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          ><path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+          ></path></svg
+        >
+        <!-- Moon Icon -->
+        <svg
+          class="w-5 h-5 hidden dark:block"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          ><path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+          ></path></svg
+        >
+      </button>
+
+      <!-- Auth Navigation -->
+      <div class="flex items-center gap-4">
+        {
+          user ? (
+            <>
+              <a
+                href="/dashboard"
+                class="text-sm font-medium hover:text-primary transition-colors pr-2"
+              >
+                Dashboard
+              </a>
+              <div class="flex items-center gap-2 border-l pl-4">
+                <img
+                  src={
+                    user.image ||
+                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`
+                  }
+                  alt={user.name}
+                  class="w-8 h-8 rounded-full"
+                />
+                <span class="text-sm font-medium hidden sm:inline dark:text-white">
+                  {user.name}
+                </span>
+              </div>
+              <button
+                id="logout-btn"
+                class="ml-2 px-4 py-2 text-sm font-medium bg-red-600/10 hover:bg-red-600/20 text-red-600 rounded-lg transition-colors"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <button
+              id="login-btn"
+              class="px-4 py-2 text-sm font-medium bg-primary hover:opacity-90 text-white rounded-lg transition-colors shadow-lg shadow-primary/20"
+            >
+              Sign In
+            </button>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</nav>
+
+<script>
+  import { authClient } from "../lib/auth-client";
+
+  function initNavbar() {
+    const loginBtn = document.getElementById("login-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const themeToggle = document.getElementById("theme-toggle");
+
+    // Handle login
+    if (loginBtn) {
+      loginBtn.addEventListener("click", async () => {
+        try {
+          await authClient.signIn.social({
+            provider: "google",
+            callbackURL: "/dashboard",
+          });
+        } catch (error) {
+          console.error("Login failed:", error);
+        }
+      });
+    }
+
+    // Handle logout
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", async () => {
+        try {
+          await authClient.signOut({
+            fetchOptions: {
+              onSuccess: () => {
+                window.location.href = "/";
+              },
+            },
+          });
+        } catch (error) {
+          console.error("Logout failed:", error);
+        }
+      });
+    }
+
+    // Handle theme toggle
+    if (themeToggle) {
+      themeToggle.addEventListener("click", () => {
+        const element = document.documentElement;
+        element.classList.toggle("dark");
+        const isDark = element.classList.contains("dark");
+        localStorage.setItem("theme", isDark ? "dark" : "light");
+      });
+    }
+  }
+
+  // Initialize on page load
+  initNavbar();
+
+  // Re-initialize after Astro view transitions
+  document.addEventListener("astro:page-load", initNavbar);
+</script>

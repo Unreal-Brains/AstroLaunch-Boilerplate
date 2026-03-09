@@ -1,0 +1,160 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Card from "../components/ui/Card.astro";
+
+const title = "Pricing - Choose Your Plan";
+const description = "Simple, transparent pricing for teams of all sizes.";
+
+const plans = [
+    {
+        name: "Free",
+        price: "$0",
+        description: "Perfect for trying out our platform.",
+        features: ["Up to 3 projects", "Basic analytics", "Community support"],
+        buttonText: "Get Started",
+        productId: null, // No checkout needed for free
+    },
+    {
+        name: "Pro",
+        price: "FREE",
+        description: "Everything you need to grow your SaaS.",
+        features: [
+            "Unlimited projects",
+            "Advanced analytics",
+            "Priority support",
+            "Custom domains",
+        ],
+        buttonText: "Upgrade to Pro",
+        productId: import.meta.env.POLAR_PRO_PRODUCT_ID,
+        highlight: true,
+    },
+    {
+        name: "Enterprise",
+        price: "Custom",
+        description: "Advanced features for large organizations.",
+        features: [
+            "SLA guarantee",
+            "Dedicated account manager",
+            "Custom integrations",
+            "SSO/SAML",
+        ],
+        buttonText: "Contact Sales",
+        productId: null,
+    },
+];
+---
+
+<Layout title={title} description={description}>
+    <div class="max-w-7xl mx-auto px-4 py-20">
+        <div class="text-center mb-16">
+            <h1
+                class="text-4xl md:text-6xl font-extrabold mb-4 dark:text-white"
+            >
+                Ready to ship?
+            </h1>
+            <p
+                class="text-xl text-zinc-500 dark:text-zinc-400 max-w-2xl mx-auto"
+            >
+                Start for free and upgrade as you grow. No hidden fees.
+            </p>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-8">
+            {
+                plans.map((plan) => (
+                    <Card
+                        className={`flex flex-col h-full relative ${plan.highlight ? "border-primary ring-1 ring-primary" : ""}`}
+                    >
+                        {plan.highlight && (
+                            <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-primary text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                                Most Popular
+                            </div>
+                        )}
+                        <div class="mb-8">
+                            <h3 class="text-xl font-bold mb-2 dark:text-white">
+                                {plan.name}
+                            </h3>
+                            <div class="flex items-baseline gap-1 mb-4">
+                                <span class="text-4xl font-bold dark:text-white">
+                                    {plan.price}
+                                </span>
+                                {plan.productId && (
+                                    <span class="text-zinc-500">/month</span>
+                                )}
+                            </div>
+                            <p class="text-zinc-500 dark:text-zinc-400 text-sm">
+                                {plan.description}
+                            </p>
+                        </div>
+
+                        <ul class="space-y-4 mb-8 flex-grow">
+                            {plan.features.map((feature) => (
+                                <li class="flex items-center gap-3 text-sm text-zinc-600 dark:text-zinc-300">
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        class="w-5 h-5 text-green-500"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                    {feature}
+                                </li>
+                            ))}
+                        </ul>
+
+                        <button
+                            data-product-id={plan.productId}
+                            class={`w-full py-3 px-4 rounded-xl font-semibold transition-all ${
+                                plan.highlight
+                                    ? "bg-primary text-white hover:opacity-90 shadow-lg shadow-primary/20"
+                                    : "bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                            } checkout-btn`}
+                        >
+                            {plan.buttonText}
+                        </button>
+                    </Card>
+                ))
+            }
+        </div>
+    </div>
+</Layout>
+
+<script>
+    import { actions } from "astro:actions";
+
+    const buttons = document.querySelectorAll(".checkout-btn");
+
+    buttons.forEach((button) => {
+        button.addEventListener("click", async (e) => {
+            const productId = (e.currentTarget as HTMLButtonElement).dataset
+                .productId;
+
+            if (!productId) {
+                window.location.href = "/dashboard";
+                return;
+            }
+
+            try {
+                const { data, error } = await actions.createCheckout({
+                    productId,
+                });
+
+                if (error) {
+                    alert(error.message);
+                    return;
+                }
+
+                if (data?.url) {
+                    window.location.href = data.url;
+                }
+            } catch (err) {
+                console.error("Checkout error:", err);
+            }
+        });
+    });
+</script>

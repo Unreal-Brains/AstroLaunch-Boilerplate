@@ -1,0 +1,61 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "../styles/global.css";
+import Navbar from "../components/Navbar.astro";
+
+interface Props {
+    title: string;
+    description?: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" class="scroll-smooth dark">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="description"
+            content={description || "Astro SaaS Boilerplate"}
+        />
+        <meta name="viewport" content="width=device-width" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{title}</title>
+        <ClientRouter />
+        <script is:inline>
+            // This script handles initial theme application and persistence across page loads/transitions.
+            const applyTheme = () => {
+                const theme = (() => {
+                    if (
+                        typeof localStorage !== "undefined" &&
+                        localStorage.getItem("theme")
+                    ) {
+                        return localStorage.getItem("theme");
+                    }
+                    // Default to dark theme
+                    return "dark";
+                })();
+
+                if (theme === "light") {
+                    document.documentElement.classList.remove("dark");
+                } else {
+                    document.documentElement.classList.add("dark");
+                }
+                // Ensure localStorage is updated if theme was determined by system preference
+                window.localStorage.setItem("theme", theme);
+            };
+
+            applyTheme();
+            // Re-apply theme after view transitions to ensure consistency
+            document.addEventListener("astro:after-swap", applyTheme);
+        </script>
+    </head>
+    <body class="min-h-screen flex flex-col antialiased">
+        <Navbar />
+        <main class="flex-grow pt-16">
+            <slot />
+        </main>
+    </body>
+</html>

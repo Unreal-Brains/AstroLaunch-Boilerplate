@@ -1,0 +1,92 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Card from "../components/ui/Card.astro";
+
+// Frontmatter variable definitions
+const title = "Astro Dashboard - Ship Faster";
+const description =
+    "The ultimate boilerplate for building production-ready applications.";
+
+const hero = {
+    title: "Build your project at warp speed",
+    subtitle:
+        "Everything you need to ship your next big idea. Database and highly polished UI components.",
+    cta: { text: "Get Started", link: "/dashboard" },
+};
+
+const features = [
+    {
+        title: "Astro 5.0",
+        desc: "Latest version with View Transitions and Actions.",
+    },
+    {
+        title: "Tailwind CSS",
+        desc: "Beautifully styled with dark mode support.",
+    },
+    { title: "Auth + DB", desc: "Better Auth & Neon (Drizzle) ready to go." },
+];
+---
+
+<Layout title={title} description={description}>
+    <!-- Hero Section -->
+    <section class="relative items-center py-24 text-center overflow-hidden">
+        <div
+            class="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]"
+        >
+        </div>
+        <div class="max-w-4xl mx-auto px-4">
+            <div
+                class="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-sm text-primary mb-8"
+            >
+                <span
+                    class="flex h-2 w-2 rounded-full bg-primary mr-2 animate-pulse"
+                ></span>
+                Production Ready Boilerplate
+            </div>
+            <h1
+                class="text-5xl md:text-7xl font-extrabold tracking-tight bg-gradient-to-r from-foreground via-foreground/80 to-foreground/50 bg-clip-text text-transparent mb-6"
+            >
+                {hero.title}
+            </h1>
+            <p
+                class="text-xl opacity-70 mb-10 max-w-2xl mx-auto leading-relaxed"
+            >
+                {hero.subtitle}
+            </p>
+            <div class="flex gap-4 justify-center">
+                <a
+                    href={hero.cta.link}
+                    class="inline-block px-8 py-4 bg-primary hover:opacity-90 text-white font-semibold rounded-full transition-all hover:scale-105 shadow-lg shadow-primary/20"
+                >
+                    {hero.cta.text}
+                </a>
+                <a
+                    href="https://github.com"
+                    target="_blank"
+                    class="inline-block px-8 py-4 bg-background border border-border hover:bg-muted font-semibold rounded-full transition-all"
+                >
+                    View Code
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section class="py-20 border-t border-border bg-muted/50">
+        <div class="max-w-7xl mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center mb-12">Why AstroSaaS?</h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                {
+                    features.map((f) => (
+                        <Card
+                            title={f.title}
+                            className="hover:border-primary/50 transition-colors"
+                        >
+                            <p class="opacity-70">{f.desc}</p>
+                        </Card>
+                    ))
+                }
+            </div>
+        </div>
+    </section>
+</Layout>

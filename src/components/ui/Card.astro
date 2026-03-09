@@ -1,0 +1,13 @@
+---
+interface Props {
+  title?: string;
+  className?: string;
+}
+
+const { title, className = "" } = Astro.props;
+---
+
+<div class={`card-styled ${className}`}>
+  {title && <h3 class="text-xl font-semibold mb-4">{title}</h3>}
+  <slot />
+</div>
