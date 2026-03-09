@@ -2,27 +2,49 @@
 import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 import Navbar from "../components/Navbar.astro";
+import SEOHead from "../components/SEOHead.astro";
 
 interface Props {
     title: string;
     description?: string;
+    image?: string;
+    type?: "website" | "article" | "product" | "profile";
+    publishDate?: Date;
+    author?: string;
+    keywords?: string | string[];
+    schema?: object;
+    canonical?: string | URL;
 }
 
-const { title, description } = Astro.props;
+const {
+    title,
+    description,
+    image,
+    type,
+    publishDate,
+    author,
+    keywords,
+    schema,
+    canonical,
+} = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en" class="scroll-smooth dark">
     <head>
-        <meta charset="UTF-8" />
-        <meta
-            name="description"
-            content={description || "Astro SaaS Boilerplate"}
+        <SEOHead
+            title={title}
+            description={description}
+            image={image}
+            type={type}
+            publishDate={publishDate}
+            author={author}
+            keywords={keywords}
+            schema={schema}
+            canonical={canonical}
         />
-        <meta name="viewport" content="width=device-width" />
+        <slot name="seo" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <meta name="generator" content={Astro.generator} />
-        <title>{title}</title>
         <ClientRouter />
         <script is:inline>
             // This script handles initial theme application and persistence across page loads/transitions.

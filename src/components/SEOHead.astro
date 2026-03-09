@@ -1,0 +1,129 @@
+---
+interface Props {
+    title: string;
+    description?: string;
+    image?: string;
+    type?: "website" | "article" | "product" | "profile";
+    publishDate?: Date;
+    author?: string;
+    keywords?: string | string[];
+    schema?: object;
+    canonical?: string | URL;
+}
+
+const {
+    title,
+    description = "AstroLaunch - Your ultimate boilerplate for Astro projects.",
+    image = "/web-app-manifest-512x512.png",
+    type = "website",
+    publishDate,
+    author = "AstroLaunch Team",
+    keywords = "astro, boilerplate, starter, web development, modern web",
+    schema,
+    canonical,
+} = Astro.props;
+
+const keywordsString = Array.isArray(keywords) ? keywords.join(", ") : keywords;
+
+const canonicalURL = canonical
+    ? new URL(canonical, Astro.site)
+    : new URL(Astro.url.pathname, Astro.site);
+const siteName = "AstroLaunch";
+
+// JSON-LD Construction
+const baseSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteName,
+    url: Astro.site,
+    description: description,
+};
+
+// Breadcrumbs
+const crumbs = Astro.url.pathname.split("/").filter(Boolean);
+const breadcrumbSchema =
+    crumbs.length > 0
+        ? {
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: crumbs.map((crumb, index) => ({
+                  "@type": "ListItem",
+                  position: index + 1,
+                  name:
+                      crumb.charAt(0).toUpperCase() +
+                      crumb.slice(1).replace(/-/g, " "),
+                  item: new URL(
+                      crumbs.slice(0, index + 1).join("/"),
+                      Astro.site,
+                  ).toString(),
+              })),
+          }
+        : null;
+
+// Article Schema
+let articleSchema = null;
+if (type === "article" && publishDate) {
+    articleSchema = {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: title,
+        image: new URL(image, Astro.site).toString(),
+        author: {
+            "@type": "Person",
+            name: author,
+        },
+        publisher: {
+            "@type": "Organization",
+            name: siteName,
+            logo: {
+                "@type": "ImageObject",
+                url: new URL("/favicon-96x96.png", Astro.site).toString(),
+            },
+        },
+        datePublished: publishDate.toISOString(),
+    };
+}
+
+const schemas = [baseSchema, breadcrumbSchema, articleSchema, schema].filter(
+    Boolean,
+);
+---
+
+<!-- Global Metadata -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="generator" content={Astro.generator} />
+
+<!-- Canonical URL -->
+<link rel="canonical" href={canonicalURL} />
+
+<!-- Primary Meta Tags -->
+<title>{title} | {siteName}</title>
+<meta name="title" content={`${title} | ${siteName}`} />
+<meta name="description" content={description} />
+<meta name="author" content={author} />
+{keywordsString && <meta name="keywords" content={keywordsString} />}
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content={type} />
+<meta property="og:url" content={canonicalURL} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={new URL(image, Astro.site)} />
+<meta property="og:site_name" content={siteName} />
+
+<!-- Twitter -->
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:url" content={canonicalURL} />
+<meta property="twitter:title" content={title} />
+<meta property="twitter:description" content={description} />
+<meta property="twitter:image" content={new URL(image, Astro.site)} />
+<meta name="twitter:creator" content="@codingfrommars" />
+<meta name="twitter:site" content="@codingfrommars" />
+
+<!-- JSON-LD Schemas -->
+{
+    schemas.map((s) => (
+        <script type="application/ld+json" set:html={JSON.stringify(s)} />
+    ))
+}
