@@ -203,10 +203,14 @@ const subData = userSubscription ? {
             </div>
         </div>
     </div>
+    <div id="sub-modal-data" data-sub-data={JSON.stringify(subData)}></div>
 )}
 
-<script define:vars={{ subData }}>
+<script>
     import { actions } from "astro:actions";
+
+    const dataEl = document.getElementById("sub-modal-data");
+    const subData = dataEl ? JSON.parse(dataEl.dataset.subData || "null") : null;
 
     // --- Modal Logic ---
     const manageBtn = document.getElementById("manage-sub-btn");
