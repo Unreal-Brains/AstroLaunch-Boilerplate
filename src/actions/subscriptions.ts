@@ -1,5 +1,6 @@
 import { ActionError, defineAction } from "astro:actions";
-import { z } from "astro:schema";
+import { z } from "astro/zod";
+import { errors } from "@polar-sh/sdk/2026-10";
 import { polar } from "../lib/polar";
 import { db } from "../lib/db";
 import { subscriptions } from "../lib/db/schema";
@@ -22,8 +23,8 @@ export const subscriptionActions = {
             try {
                 const checkout = await polar.checkouts.create({
                     products: [input.productId],
-                    successUrl: `${import.meta.env.BETTER_AUTH_URL}/dashboard?checkout=success`,
-                    customerEmail: user.email,
+                    success_url: `${import.meta.env.BETTER_AUTH_URL}/dashboard?checkout=success`,
+                    customer_email: user.email,
                     metadata: {
                         userId: user.id,
                     },
@@ -64,13 +65,10 @@ export const subscriptionActions = {
 
             try {
                 // Cancel at period end via Polar (keeps access until billing cycle ends)
-                await polar.subscriptions.update({
-                    id: sub.id,
-                    subscriptionUpdate: { cancelAtPeriodEnd: true },
-                });
+                await polar.subscriptions.update(sub.id, { cancel_at_period_end: true });
             } catch (error: any) {
                 // If Polar already has it as cancelled, just sync our DB
-                const isAlreadyCancelled = error?.message?.includes("AlreadyCanceled") || error?.data$?.detail?.includes("already canceled");
+                const isAlreadyCancelled = error instanceof errors.AlreadyCanceledSubscription;
                 if (!isAlreadyCancelled) {
                     console.error("Polar Cancel Error:", error);
                     throw new ActionError({
@@ -106,10 +104,7 @@ export const subscriptionActions = {
 
             try {
                 // Undo the scheduled cancellation
-                await polar.subscriptions.update({
-                    id: sub.id,
-                    subscriptionUpdate: { cancelAtPeriodEnd: false },
-                });
+                await polar.subscriptions.update(sub.id, { cancel_at_period_end: false });
             } catch (error: any) {
                 console.error("Polar Resume Error:", error);
                 throw new ActionError({

@@ -1,6 +1,6 @@
-import { Polar } from "@polar-sh/sdk";
+import { createPolar } from "@polar-sh/sdk/2026-10";
 
-export const polar = new Polar({
+export const polar = createPolar({
     accessToken: import.meta.env.POLAR_ACCESS_TOKEN || "",
-    server: (import.meta.env.PUBLIC_POLAR_ENV as "sandbox" | "production") || "sandbox",
+    environment: (import.meta.env.PUBLIC_POLAR_ENV as "sandbox" | "production") || "sandbox",
 });

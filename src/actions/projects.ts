@@ -1,5 +1,5 @@
 import { defineAction, ActionError } from 'astro:actions';
-import { z } from 'astro:schema';
+import { z } from 'astro/zod';
 import { db } from '../lib/db';
 import { projects } from '../lib/db/schema';
 import { eq } from 'drizzle-orm';

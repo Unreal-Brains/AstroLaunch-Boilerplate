@@ -3,16 +3,17 @@
 A modern, fast, and feature-complete boilerplate for building production-ready SaaS applications. It seamlessly integrates a database, authentications, styling, and a subscription billing module.
 
 ## 🛠 Tech Stack
-- **Framework**: [Astro 5](https://astro.build) using Astro Actions for server-side logic
+- **Framework**: [Astro 7](https://astro.build) using Astro Actions for server-side logic
 - **Styling**: [Tailwind CSS v4](https://tailwindcss.com) (Vite plugin)
 - **Database**: [Neon Postgres](https://neon.tech)
 - **ORM**: [Drizzle](https://orm.drizzle.team)
 - **Auth**: [Better Auth](https://better-auth.com) (Configured for Google OAuth out of the box)
-- **Payments**: [Polar.sh](https://polar.sh)
-- **Adapter**: [Node.js](https://docs.astro.build/en/guides/integrations-guide/node/) (SSR)
+- **Payments**: [Polar.sh](https://polar.sh) (`@polar-sh/sdk` v1, API version `2026-10`)
+- **Adapter**: [Node.js](https://docs.astro.build/en/guides/integrations-guide/node/) (SSR), requires Node.js 22.23+
+- **Language**: TypeScript 6
 
 ## 🚀 Key Built-in Features
-- **Astro 5.0 Actions**: Type-safe data mutations for submitting forms and interacting with Polar checkout sessions.
+- **Astro Actions**: Type-safe data mutations for submitting forms and interacting with Polar checkout sessions.
 - **Subscription Management**: Webhook-powered database syncing and a fully working "Customer Portal" link allowing users to cancel subscriptions or change payment methods.
 - **Responsive Dashboard**: Includes a sample "Projects" entity. This is intentionally built-in to demonstrate protected routes, Drizzle CRUD operations, and mapping database rows to the UI. *You are encouraged to rename or repurpose this "Project" entity into whatever your SaaS actually tracks (e.g. "Workspaces", "Invoices", "Resumes", etc).*
 - **Tailwind v4 UI**: Beautiful, accessible, zero-config dark mode support relying on clean `<Layout>` structures.
