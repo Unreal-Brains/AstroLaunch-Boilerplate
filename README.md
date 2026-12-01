@@ -74,4 +74,6 @@ When running `polar listen`, it will give you a Webhook Secret. Update your `POL
 - `src/actions/subscriptions.ts`: Astro Actions mapped precisely to server-side functions (e.g., triggering checkout sessions or customer portal redirects).
 
 ## 📄 License
-MIT
+MIT, see [LICENSE](LICENSE). Free for personal and commercial use, including client projects.
+
+Built by [Unreal Brains](https://unrealbrains.com). Product page: https://unrealbrains.com/boilerplates/astrolaunch

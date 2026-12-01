@@ -4,6 +4,7 @@
 # Whitelist root files and directories
 !/.gitignore
 !/README.md
+!/LICENSE
 !/QUICKSTART.md
 !/astro.config.mjs
 !/drizzle.config.ts
